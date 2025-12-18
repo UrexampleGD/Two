@@ -1,0 +1,1317 @@
+-- Decompiled with Konstant V2.1, a fast Luau decompiler made in Luau by plusgiant5
+-- Decompiled on 2025-10-22 16:33:33
+-- Luau version 6, Types version 3
+-- Time taken: 0.345337 seconds
+
+local ReplicatedStorage_upvr = game:GetService("ReplicatedStorage")
+local module_upvr = {}
+local Sounds_upvr = require(game.ReplicatedStorage.Modules.Sounds)
+local Util_upvr = require(game.ReplicatedStorage.Modules.Util)
+local Network_upvr = require(game.ReplicatedStorage.Modules.Network)
+local Statuses_3_upvr = require(game.ReplicatedStorage.Modules.Statuses)
+local TweenInfo_new_result1_3_upvr = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+local function toggleKnife_upvr(arg1, arg2, arg3) -- Line 27, Named "toggleKnife"
+	local var16
+	if var16 then
+		var16 = arg1.KnifeToggles
+		var16[arg2] = arg3 or nil
+	end
+	var16 = 0
+	local KnifeToggles = arg1.KnifeToggles
+	if not KnifeToggles then
+		KnifeToggles = {}
+	end
+	for _, _ in KnifeToggles do
+		var16 += 1
+	end
+	if not arg3 and 0 < var16 then return end
+	if arg1 and arg1.DaggerParts then
+		for i_2, v_2 in pairs(arg1.DaggerParts) do
+			local tbl_6 = {}
+			local var22
+			local function INLINED() -- Internal function, doesn't exist in bytecode
+				var22 = v_2
+				return var22
+			end
+			if not arg3 or not INLINED() then
+				var22 = 1
+			end
+			tbl_6.Transparency = var22
+			game.TweenService:Create(i_2, TweenInfo.new(0.3), tbl_6):Play()
+		end
+	end
+end
+local tbl_3_upvr = {
+	CLOSE = function(arg1, arg2) -- Line 45
+		--[[ Upvalues[1]:
+			[1]: Statuses_3_upvr (readonly)
+		]]
+		Statuses_3_upvr:ApplyStatus(arg1.Player, "Speed", {
+			Level = 2;
+			Duration = arg1.Config.CrouchSpeedCloseTime;
+		})
+		arg1.StabAmplification = 1.5
+		task.delay(arg1.Config.CrouchStabAmplifyTime, function() -- Line 50
+			--[[ Upvalues[1]:
+				[1]: arg1 (readonly)
+			]]
+			if not arg1 then return end
+			arg1.StabAmplification = nil
+		end)
+	end;
+	DEBUFF_SLOWNESS = function(arg1, arg2) -- Line 55
+		--[[ Upvalues[1]:
+			[1]: Statuses_3_upvr (readonly)
+		]]
+		Statuses_3_upvr:ApplyStatus(arg1.Player, "Slowness", {
+			Level = 2;
+			Duration = math.floor((math.clamp(arg2, arg1.Config.CrouchDistances.DEBUFF_SLOWNESS[1], arg1.Config.CrouchSlownessDebuffMax) - arg1.Config.CrouchDistances.DEBUFF_SLOWNESS[1]) * 0.2);
+		})
+	end;
+	DEBUFF_HIGHLIGHT = function(arg1, arg2) -- Line 61
+		--[[ Upvalues[1]:
+			[1]: Util_upvr (readonly)
+		]]
+		for _, v_3 in workspace.Players.Killers:GetChildren(), nil do
+			Util_upvr:RevealPlayerAuraTo(v_3, arg1.Player, arg1.Config.CrouchRevealTime)
+			Util_upvr:RevealPlayerAuraTo(arg1.Player, arg1.Player, arg1.Config.CrouchRevealTime)
+		end
+	end;
+}
+local function _(arg1, arg2, arg3) -- Line 72, Named "playSound"
+	--[[ Upvalues[1]:
+		[1]: Sounds_upvr (readonly)
+	]]
+	if arg1.CurrentSound then
+		arg1.CurrentSound:Destroy()
+		arg1.CurrentSound = nil
+	end
+	arg1.CurrentSound = Sounds_upvr:Play(arg1.Config.Sounds[arg2], arg3)
+end
+local function inflictCrouchEffects_upvr(arg1, arg2) -- Line 88, Named "inflictCrouchEffects"
+	--[[ Upvalues[1]:
+		[1]: tbl_3_upvr (readonly)
+	]]
+	for i_4, v_4 in arg1.Config.CrouchDistances do
+		local var36
+		local function INLINED_2() -- Internal function, doesn't exist in bytecode
+			var36 = v_4[2]
+			return var36
+		end
+		if -1 >= v_4[2] or not INLINED_2() then
+			var36 = math.huge
+		end
+		if v_4[1] <= arg2 and arg2 <= var36 then
+			pcall(tbl_3_upvr[i_4], arg1, arg2)
+		end
+	end
+end
+local tbl_14 = {}
+local tbl_26 = {
+	LayoutOrder = 1;
+	Icon = "rbxassetid://129077533212750";
+	KeybindType = "AltAbility1";
+}
+local Hitboxes_upvr = require(game.ReplicatedStorage.Modules.Hitboxes)
+local Actors_upvr = require(game.ReplicatedStorage.Modules.Actors)
+local function Callback(arg1, arg2) -- Line 104
+	--[[ Upvalues[9]:
+		[1]: inflictCrouchEffects_upvr (readonly)
+		[2]: toggleKnife_upvr (readonly)
+		[3]: Statuses_3_upvr (readonly)
+		[4]: Sounds_upvr (readonly)
+		[5]: Hitboxes_upvr (readonly)
+		[6]: Actors_upvr (readonly)
+		[7]: ReplicatedStorage_upvr (readonly)
+		[8]: Util_upvr (readonly)
+		[9]: Network_upvr (readonly)
+	]]
+	local var154
+	if game["Run Service"]:IsServer() then
+		arg1.AbilitiesDisabled = true
+		local Crouching_upvr = arg1.Rig:GetAttribute("Crouching")
+		if Crouching_upvr then
+			var154 = nil
+			arg1.Rig:SetAttribute("Crouching", var154)
+			if game["Run Service"]:IsStudio() then
+				print(`[TwoTimeRework]: Current distance from nearest killer: {arg1.CurrentStudsAway}`)
+			end
+			local CurrentStudsAway = arg1.CurrentStudsAway
+			if arg1.CurrentCrouchThread and CurrentStudsAway ~= nil then
+				task.cancel(arg1.CurrentCrouchThread)
+				arg1.CurrentCrouchThread = nil
+				arg1.CurrentStudsAway = nil
+				var154 = CurrentStudsAway
+				inflictCrouchEffects_upvr(arg1, var154)
+			end
+			local _ = tick()
+			var154 = (arg1.Config.CrouchCooldown) - (_ - (arg1.TimeCrouched or _))
+			var154 = arg1:SetCooldownOf
+			var154("Crouch", math.clamp(var154, arg1.Config.CrouchMinCooldown, arg1.Config.CrouchCooldown))
+			var154 = nil
+			arg1.TimeCrouched = var154
+			var154 = toggleKnife_upvr
+			var154(arg1, "Crouching", false)
+			var154 = Statuses_3_upvr:RemoveStatus
+			var154(arg1.Player, "Invisibility")
+			var154 = Statuses_3_upvr:RemoveStatus
+			var154(arg1.Player, "Undetectable")
+		end
+		local PrimaryPart_7_upvw = arg1.Rig.PrimaryPart
+		local var46
+		if PrimaryPart_7_upvw then
+			if Crouching_upvr then
+				var46 = "Crouch"
+			else
+				var46 = ""
+			end
+			local tbl_10 = {
+				Parent = PrimaryPart_7_upvw;
+			}
+			var154 = arg1.CurrentSound
+			if var154 then
+				var154 = arg1.CurrentSound:Destroy
+				var154()
+				var154 = nil
+				arg1.CurrentSound = var154
+			end
+			var154 = Sounds_upvr:Play(arg1.Config.Sounds[`{var46}Stab`], tbl_10)
+			arg1.CurrentSound = var154
+		end
+		var154 = arg1.Player
+		Statuses_3_upvr:ApplyStatus(var154, "Resistance", {
+			Level = arg1.Config.DaggerResLevel;
+			Duration = arg1.Config.DaggerResDuration;
+		})
+		tbl_10 = arg1
+		local var49 = tbl_10
+		var154 = "Dagger"
+		toggleKnife_upvr(var49, var154, true)
+		if Crouching_upvr then
+			var49 = 0.3
+		else
+			var49 = 0.1
+		end
+		function var154() -- Line 152
+			--[[ Upvalues[11]:
+				[1]: Crouching_upvr (readonly)
+				[2]: Hitboxes_upvr (copied, readonly)
+				[3]: arg1 (readonly)
+				[4]: Actors_upvr (copied, readonly)
+				[5]: ReplicatedStorage_upvr (copied, readonly)
+				[6]: PrimaryPart_7_upvw (readonly)
+				[7]: Sounds_upvr (copied, readonly)
+				[8]: Util_upvr (copied, readonly)
+				[9]: Statuses_3_upvr (copied, readonly)
+				[10]: Network_upvr (copied, readonly)
+				[11]: toggleKnife_upvr (copied, readonly)
+			]]
+			-- KONSTANTWARNING: Variable analysis failed. Output will have some incorrect variable assignments
+			local var51_upvw
+			local var52_upvr
+			if Crouching_upvr then
+				var52_upvr = 0.415
+			else
+				var52_upvr = 0.25
+			end
+			task.spawn(function() -- Line 156
+				--[[ Upvalues[11]:
+					[1]: Hitboxes_upvr (copied, readonly)
+					[2]: arg1 (copied, readonly)
+					[3]: var52_upvr (readonly)
+					[4]: var51_upvw (read and write)
+					[5]: Actors_upvr (copied, readonly)
+					[6]: ReplicatedStorage_upvr (copied, readonly)
+					[7]: PrimaryPart_7_upvw (copied, readonly)
+					[8]: Sounds_upvr (copied, readonly)
+					[9]: Util_upvr (copied, readonly)
+					[10]: Statuses_3_upvr (copied, readonly)
+					[11]: Network_upvr (copied, readonly)
+				]]
+				({
+					Size = Vector3.new(4, 6, 6.5);
+					CFrameOffset = CFrame.new(0, 0, -5);
+					Damage = 0;
+					Time = var52_upvr;
+					Knockback = 0;
+					HitMultiple = false;
+				}).Connections = {
+					Hit = function(arg1_2) -- Line 167, Named "Hit"
+						--[[ Upvalues[9]:
+							[1]: arg1 (copied, readonly)
+							[2]: var51_upvw (copied, read and write)
+							[3]: Actors_upvr (copied, readonly)
+							[4]: ReplicatedStorage_upvr (copied, readonly)
+							[5]: PrimaryPart_7_upvw (copied, readonly)
+							[6]: Sounds_upvr (copied, readonly)
+							[7]: Util_upvr (copied, readonly)
+							[8]: Statuses_3_upvr (copied, readonly)
+							[9]: Network_upvr (copied, readonly)
+						]]
+						-- KONSTANTWARNING: Variable analysis failed. Output will have some incorrect variable assignments
+						local var113
+						if not var113 then
+							var113 = arg1_2:GetAttribute("StunnedDisabled")
+						end
+						local PrimaryPart_2 = arg1_2.PrimaryPart
+						local var115
+						local var116
+						if arg1.Rig.PrimaryPart and PrimaryPart_2 then
+							var51_upvw = arg1_2
+							var116 = Actors_upvr.CurrentActors
+							local function INLINED_7() -- Internal function, doesn't exist in bytecode
+								var116 = var116[game.Players:GetPlayerFromCharacter(arg1_2)]:GetPivot()
+								return var116
+							end
+							if not var116[game.Players:GetPlayerFromCharacter(arg1_2)] or not INLINED_7() then
+								var116 = PrimaryPart_2.CFrame
+							end
+							local Unit = var116.LookVector.Unit
+							local any_GetPivot_result1 = arg1:GetPivot()
+							local var120 = CFrame.new(any_GetPivot_result1.Position * Vector3.new(1, 0, 1) + Vector3.new(0, var116.Position.Y, 0)) * any_GetPivot_result1.Rotation
+							local degrees_2 = math.deg(math.acos((var116.Position - var120.Position).Unit:Dot(Unit)))
+							local degrees = math.deg(math.acos(var120.LookVector:Dot(Unit)))
+							if degrees >= arg1.Config.DaggerLookDirectionAngle then
+							else
+							end
+							if degrees_2 >= arg1.Config.DaggerBackstabThreshold then
+							else
+							end
+							var115 = true and true
+							if game["Run Service"]:IsStudio() then
+								print(`[TwoTimeRework]: Look Direction Angle: {degrees}`)
+								print(`[TwoTimeRework]: Backstab Angle: {degrees_2}`)
+								print(`[TwoTimeRework]: isBackstabbing? {var115}`)
+								for i_5, v_5 in ipairs({var116, var120}) do
+									local clone_14 = ReplicatedStorage_upvr.Assets.Instances.Nothingburger:Clone()
+									clone_14.Transparency = 0.5
+									clone_14.Size = Vector3.new(1, 1, 3)
+									clone_14.CFrame = v_5 * CFrame.new(0, 0, -2)
+									clone_14.Parent = workspace.Misc
+									local var128 = false
+									if i_5 == 1 then
+										var128 = 1
+									end
+									local var129 = false
+									if i_5 == 2 then
+										var129 = 1
+									end
+									clone_14.Color = Color3.new(var128, var129, 0)
+									game.Debris:AddItem(clone_14, 3)
+								end
+							end
+						end
+						if PrimaryPart_7_upvw then
+							Sounds_upvr:PlayVoiceline(arg1, "SlashHit", {
+								Priority = 1;
+							})
+							Sounds_upvr:Play(arg1.Config.Sounds.Hit, {
+								Parent = arg1.Rig.GhostFire.GhostfireBlade;
+							})
+						end
+						if var115 then
+							Util_upvr:ApplyDamage(arg1_2, arg1.Config.DaggerBackstabDamage * (arg1.StabAmplification or 1))
+							if not var113 then
+								Statuses_3_upvr:ApplyStatus(arg1_2, "Stunned", {
+									Duration = arg1.Config.DaggerBackstabStatusTime;
+								})
+								arg1:ChangeExpression("StunnedKiller", 4)
+								-- KONSTANTWARNING: GOTO [352] #253
+							end
+						else
+							Util_upvr:ApplyDamage(arg1_2, arg1.Config.DaggerDamage * (arg1.StabAmplification or 1))
+							if not var113 then
+								Statuses_3_upvr:ApplyStatus(arg1_2, "Slowness", {
+									Level = 2;
+									Duration = arg1.Config.DaggerStatusTime - (#arg1 - 1) * 0.25;
+								})
+								Statuses_3_upvr:ApplyStatus(arg1_2, "Helpless", {
+									Level = 1;
+									Duration = arg1.Config.DaggerStatusTime - (#arg1 - 1) * 0.25;
+								})
+							end
+						end
+						if var113 then return end
+						local var135
+						if tostring(arg1_2.Parent) == "Killers" or tostring(arg1_2.Parent) == "Survivors" then
+							local var136
+							local Humanoid = arg1.Rig:FindFirstChild("Humanoid")
+							if Humanoid then
+								var135 = Humanoid
+								local function INLINED_8() -- Internal function, doesn't exist in bytecode
+									var136 = arg1.Config.DaggerLifestealFromBack
+									return var136
+								end
+								if not var115 or not INLINED_8() then
+									var136 = arg1.Config.DaggerLifestealFromFront
+								end
+								Util_upvr:Heal(var135, var136)
+							end
+							local var138 = arg1
+							local function INLINED_9() -- Internal function, doesn't exist in bytecode
+								var135 = arg1.Config.BloodFromBack
+								return var135
+							end
+							if not var115 or not INLINED_9() then
+								var135 = arg1.Config.BloodFromFront
+							end
+							var138.Blood += var135
+						end
+						Network_upvr:FireClientConnection(arg1.Player, `{tostring(arg1.Player)}ReplicateNewBlood`, "REMOTE_EVENT", arg1.Blood)
+						if arg1.RespawnLocation then
+							local EnabledFloor_2 = arg1.RespawnLocation:FindFirstChild("EnabledFloor")
+							if EnabledFloor_2 then
+								local var140 = math.clamp(arg1.Blood / arg1.Config.BloodRequiredForRespawn, 0, 1) * 8 + 2
+								EnabledFloor_2.Transparent.Brightness = var140
+								for i_6, v_6 in {EnabledFloor_2.Specs, EnabledFloor_2.Specs2} do
+									v_6:Emit(v_6:GetAttribute("EmitCount"))
+								end
+								if 9 <= var140 then
+									i_6 = arg1
+									local FullShader = i_6.RespawnLocation.EnabledFloor.FullShader
+									if FullShader then
+										FullShader.Enabled = true
+									end
+								end
+							end
+						end
+						local var143
+						if tostring(arg1_2.Parent) == "Killers" then
+							local tbl_30 = {}
+							if var115 then
+								var143 = "Backstabbed"
+							else
+								var143 = "Stabbed"
+							end
+							tbl_30.Action = `{var143} Killer as Two Time`
+							tbl_30.RewardType = "Offensive"
+							Actors_upvr:IncrementActorStats(arg1.Player, tbl_30)
+						end
+					end;
+				}
+			end)
+			task.delay(var52_upvr, function() -- Line 279
+				--[[ Upvalues[1]:
+					[1]: var51_upvw (read and write)
+				]]
+				if var51_upvw == nil then
+					var51_upvw = false
+				end
+			end)
+			if not Crouching_upvr or not arg1.Config.DaggerLungeForce then
+			end
+			local any_ApplyVelocity_result1_upvr = Util_upvr:ApplyVelocity(arg1.Rig.PrimaryPart, arg1.Config.DaggerUncrouchedLungeForce)
+			if Crouching_upvr then
+			else
+			end
+			local TweenInfo_new_result1 = TweenInfo.new(0.2)
+			game.TweenService:Create(any_ApplyVelocity_result1_upvr, TweenInfo_new_result1, {
+				LineVelocity = any_ApplyVelocity_result1_upvr.LineVelocity / 3;
+			}):Play()
+			if Crouching_upvr then
+			else
+			end
+			game.Debris:AddItem(any_ApplyVelocity_result1_upvr, 0.2)
+			task.spawn(function() -- Line 290
+				--[[ Upvalues[5]:
+					[1]: var51_upvw (read and write)
+					[2]: arg1 (copied, readonly)
+					[3]: Network_upvr (copied, readonly)
+					[4]: any_ApplyVelocity_result1_upvr (readonly)
+					[5]: toggleKnife_upvr (copied, readonly)
+				]]
+				repeat
+					task.wait()
+				until var51_upvw ~= nil
+				arg1.AbilitiesDisabled = false
+				if game["Run Service"]:IsStudio() then
+					print("[TwoTimeRework]: Calling to turn off lunging.")
+				end
+				local var150 = "REMOTE_EVENT"
+				Network_upvr:FireClientConnection(arg1.Player, `{arg1.Player.Name}TTCollision`, var150)
+				if any_ApplyVelocity_result1_upvr then
+					if typeof(var51_upvw) == "Instance" then
+						var150 = 0.05
+					else
+						var150 = 0.15
+					end
+					var150 = {}
+					var150.LineVelocity = 0
+					game.TweenService:Create(any_ApplyVelocity_result1_upvr, TweenInfo.new(var150), var150):Play()
+					game.Debris:AddItem(any_ApplyVelocity_result1_upvr, 0.15)
+				end
+				task.delay(0.15, function() -- Line 307
+					--[[ Upvalues[2]:
+						[1]: toggleKnife_upvr (copied, readonly)
+						[2]: arg1 (copied, readonly)
+					]]
+					toggleKnife_upvr(arg1, "Dagger", false)
+				end)
+			end)
+		end
+		task.delay(var49, var154)
+		return Crouching_upvr
+	end
+	if arg2 then
+		Crouching_upvr = true
+		local var152_upvw = Crouching_upvr
+		PrimaryPart_7_upvw = false
+		var154 = `{arg1.Player.Name}TTCollision`
+		Network_upvr:SetConnection(var154, "REMOTE_EVENT", function() -- Line 319
+			--[[ Upvalues[1]:
+				[1]: var152_upvw (read and write)
+			]]
+			if game["Run Service"]:IsStudio() then
+				print("[TwoTimeRework]: Recieved call to turn lunging off.")
+			end
+			var152_upvw = false
+		end)
+		var154 = 0
+		arg1.Animations.LungeStart:Play(var154)
+		var154 = arg1.Animations.LungeStart
+		function var154() -- Line 327
+			--[[ Upvalues[4]:
+				[1]: arg1 (readonly)
+				[2]: var152_upvw (read and write)
+				[3]: PrimaryPart_7_upvw (read and write)
+				[4]: Network_upvr (copied, readonly)
+			]]
+			arg1.Animations.LungeLoop:Play(0)
+			task.delay(0.6, function() -- Line 331
+				--[[ Upvalues[2]:
+					[1]: var152_upvw (copied, read and write)
+					[2]: PrimaryPart_7_upvw (copied, read and write)
+				]]
+				if var152_upvw then
+					if game["Run Service"]:IsStudio() then
+						print("[TwoTimeRework]: The time has passed! Getting out of lunge status.")
+					end
+					PrimaryPart_7_upvw = true
+				end
+			end)
+			repeat
+				task.wait()
+			until var152_upvw == false and PrimaryPart_7_upvw
+			if game["Run Service"]:IsStudio() then
+				print(`[TwoTimeRework]: Returned final result: isLunged: {var152_upvw}, isTimePast: {PrimaryPart_7_upvw}.`)
+			end
+			Network_upvr:RemoveConnection(`{arg1.Player.Name}TTCollision`, "REMOTE_EVENT")
+			arg1.Animations.LungeStart:Stop(0)
+			arg1.Animations.LungeLoop:Stop(0)
+			if not PrimaryPart_7_upvw then
+				arg1.Animations.LungeEnd:Play(0)
+			end
+		end
+		task.delay(var154.Length, var154)
+	else
+		arg1.Animations.Stab:Play(0)
+	end
+	if arg2 then
+		var154 = 2
+	else
+		var154 = 1
+	end
+	Util_upvr:ToggleSprinting("TwoTimeStab", false, var154)
+	var154 = "TwoTimeStab"
+	local any_CreateSpeedMultiplier_result1 = Util_upvr:CreateSpeedMultiplier(arg1.Rig, 1, var154, 1)
+	var154 = TweenInfo.new(0.35)
+	game.TweenService:Create(any_CreateSpeedMultiplier_result1, var154, {
+		Value = 0.1;
+	}):Play()
+	task.wait(0.45)
+	var154 = TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+	game.TweenService:Create(any_CreateSpeedMultiplier_result1, var154, {
+		Value = 1;
+	}):Play()
+end
+tbl_26.Callback = Callback
+tbl_14.Dagger = tbl_26
+local tbl_16 = {
+	LayoutOrder = 2;
+	Icon = "rbxassetid://77707049887484";
+	KeybindType = "AltAbility2";
+}
+local function Callback(arg1) -- Line 372
+	--[[ Upvalues[4]:
+		[1]: Sounds_upvr (readonly)
+		[2]: inflictCrouchEffects_upvr (readonly)
+		[3]: toggleKnife_upvr (readonly)
+		[4]: Statuses_3_upvr (readonly)
+	]]
+	if game["Run Service"]:IsServer() then
+		local tick_result1_2_upvr = tick()
+		if arg1.Rig:GetAttribute("Crouching") then
+			arg1.Rig:SetAttribute("Crouching", nil)
+			local PrimaryPart_4 = arg1.Rig.PrimaryPart
+			if PrimaryPart_4 then
+				if arg1.CurrentSound then
+					arg1.CurrentSound:Destroy()
+					arg1.CurrentSound = nil
+				end
+				arg1.CurrentSound = Sounds_upvr:Play(arg1.Config.Sounds.Stand, {
+					Parent = PrimaryPart_4;
+				})
+			end
+			if game["Run Service"]:IsStudio() then
+				print(`[TwoTimeRework]: Current distance from nearest killer: {arg1.CurrentStudsAway}`)
+			end
+			local CurrentStudsAway_2 = arg1.CurrentStudsAway
+			if arg1.CurrentCrouchThread and CurrentStudsAway_2 ~= nil then
+				task.cancel(arg1.CurrentCrouchThread)
+				arg1.CurrentStudsAway = nil
+				arg1.CurrentCrouchThread = nil
+				inflictCrouchEffects_upvr(arg1, CurrentStudsAway_2)
+			end
+			arg1:SetCooldownOf("Crouch", math.clamp((arg1.Config.CrouchCooldown) - (tick_result1_2_upvr - (arg1.TimeCrouched or tick_result1_2_upvr)), arg1.Config.CrouchMinCooldown, arg1.Config.CrouchCooldown))
+			arg1.TimeCrouched = nil
+			toggleKnife_upvr(arg1, "Crouching", false)
+			Statuses_3_upvr:RemoveStatus(arg1.Player, "Invisibility")
+			Statuses_3_upvr:RemoveStatus(arg1.Player, "Undetectable")
+			return
+		end
+		arg1.AbilitiesDisabled = true
+		arg1.Rig:SetAttribute("Crouching", true)
+		local PrimaryPart_6 = arg1.Rig.PrimaryPart
+		if PrimaryPart_6 then
+			if arg1.CurrentSound then
+				arg1.CurrentSound:Destroy()
+				arg1.CurrentSound = nil
+			end
+			arg1.CurrentSound = Sounds_upvr:Play(arg1.Config.Sounds.Crouch, {
+				Parent = PrimaryPart_6;
+			})
+		end
+		task.delay(0.05, function() -- Line 427
+			--[[ Upvalues[1]:
+				[1]: arg1 (readonly)
+			]]
+			arg1.AbilitiesDisabled = false
+		end)
+		arg1:SetCooldownOf("Crouch", 1)
+		arg1.TimeCrouched = tick_result1_2_upvr
+		if 0 < #workspace.Players.Killers:GetChildren() then
+			arg1.CurrentCrouchThread = task.spawn(function() -- Line 433
+				--[[ Upvalues[1]:
+					[1]: arg1 (readonly)
+				]]
+				while task.wait(0.025) do
+					for i_7, v_7 in workspace.Players.Killers:GetChildren(), nil do
+						if v_7.PrimaryPart and arg1.Rig.PrimaryPart then
+							local Magnitude = (arg1.Rig.PrimaryPart.Position - v_7.PrimaryPart.Position).Magnitude
+							local var173
+							if 1 < i_7 then
+								local function INLINED_10() -- Internal function, doesn't exist in bytecode
+									var173 = arg1.CurrentStudsAway
+									return var173
+								end
+								if arg1.CurrentStudsAway >= Magnitude or not INLINED_10() then
+									var173 = Magnitude
+								end
+								arg1.CurrentStudsAway = var173
+							else
+								arg1.CurrentStudsAway = Magnitude
+							end
+						end
+					end
+				end
+			end)
+		end
+		toggleKnife_upvr(arg1, "Crouching", true)
+		local var174 = arg1.Config.CrouchCooldown - arg1.Config.CrouchMinCooldown
+		Statuses_3_upvr:ApplyStatus(arg1.Player, "Invisibility", {
+			Duration = var174;
+			Level = arg1.Config.CrouchInvisibilityLevel;
+		})
+		Statuses_3_upvr:ApplyStatus(arg1.Player, "Undetectable", {
+			Duration = var174;
+			Level = arg1.Config.CrouchUndetectableLevel;
+		})
+		task.delay(var174, function() -- Line 459
+			--[[ Upvalues[3]:
+				[1]: tick_result1_2_upvr (readonly)
+				[2]: arg1 (readonly)
+				[3]: toggleKnife_upvr (copied, readonly)
+			]]
+			if tick_result1_2_upvr == arg1.TimeCrouched then
+				arg1.Rig:SetAttribute("Crouching", false)
+				arg1:SetCooldownOf("Crouch", arg1.Config.CrouchMinCooldown)
+				arg1.TimeCrouched = nil
+				toggleKnife_upvr(arg1, false)
+			end
+		end)
+	end
+end
+tbl_16.Callback = Callback
+tbl_14.Crouch = tbl_16
+tbl_14.Ritual = {
+	LayoutOrder = 3;
+	Icon = "rbxassetid://95580729656404";
+	KeybindType = "AltAbility3";
+	Cooldown = 5;
+	Charges = 1;
+	Callback = function(arg1, arg2) -- Line 478, Named "Callback"
+		--[[ Upvalues[4]:
+			[1]: toggleKnife_upvr (readonly)
+			[2]: TweenInfo_new_result1_3_upvr (readonly)
+			[3]: Util_upvr (readonly)
+			[4]: Sounds_upvr (readonly)
+		]]
+		if game["Run Service"]:IsServer() then
+			local RaycastParams_new_result1_upvr = RaycastParams.new()
+			RaycastParams_new_result1_upvr.FilterDescendantsInstances = arg1.Rig:GetChildren()
+			RaycastParams_new_result1_upvr.FilterType = Enum.RaycastFilterType.Exclude
+			local PrimaryPart_10 = arg1.Rig.PrimaryPart
+			for _, v_8 in workspace.Map.Ingame:GetChildren(), nil do
+				if v_8.Name:find("RespawnLocation") or v_8.Name:find("Builderman") then
+					if v_8:IsA("Model") then
+						v_8 = v_8.PrimaryPart
+					end
+					if (workspace:Raycast(PrimaryPart_10.Position, Vector3.new(0, -100, 0), RaycastParams_new_result1_upvr).Position + Vector3.new(0, -0.1000, 0) - v_8.Position).Magnitude < arg1.Config.RespawnLocationDistance then
+						arg1:IncrementCharges("Ritual", 1, 1)
+						return {
+							Cancelled = true;
+						}
+					end
+				end
+			end
+			if 5 < math.deg(math.acos(workspace:Raycast(PrimaryPart_10.Position, Vector3.new(0, -100, 0), RaycastParams_new_result1_upvr).Normal:Dot(Vector3.new(0, 1, 0)))) then
+				arg1.AbilitiesDisabled = nil
+				arg1:IncrementCharges("Ritual", 1, 1)
+				return {
+					Cancelled = true;
+				}
+			end
+			arg1.AbilitiesDisabled = true
+			toggleKnife_upvr(arg1, "Dagger", true)
+			local clone_15_upvr = arg1.Config.VFX.Ritual:Clone()
+			task.delay(1.5, function() -- Line 518
+				--[[ Upvalues[4]:
+					[1]: arg1 (readonly)
+					[2]: RaycastParams_new_result1_upvr (readonly)
+					[3]: clone_15_upvr (readonly)
+					[4]: TweenInfo_new_result1_3_upvr (copied, readonly)
+				]]
+				-- KONSTANTWARNING: Variable analysis failed. Output will have some incorrect variable assignments
+				local var219 = arg1.Rig:FindFirstChild("graphic", true)
+				if var219 then
+					var219 = arg1.Rig:FindFirstChild("graphic", true):FindFirstChildOfClass("Decal")
+				end
+				if var219 then
+					var219.Transparency = 1
+				end
+				local PrimaryPart_8 = arg1.Rig.PrimaryPart
+				local workspace_Raycast_result1_2 = workspace:Raycast(PrimaryPart_8.Position, PrimaryPart_8.CFrame.LookVector * 100, RaycastParams_new_result1_upvr)
+				if not workspace_Raycast_result1_2 or not math.clamp(workspace_Raycast_result1_2.Distance, (-math.huge), 2.648) then
+					local const_number_2 = 2.648
+				end
+				local clone_13_upvr = arg1.Config.RespawnLocation:Clone()
+				local Size_2 = clone_13_upvr.Size
+				clone_13_upvr.Name = `{arg1.Player.Name}RespawnLocation`
+				clone_13_upvr.Size = Size_2 + Vector3.new(0.5, 0.5, 0.5)
+				arg1.RespawnLocation = clone_13_upvr
+				local var225 = clone_15_upvr
+				var225.CFrame += Vector3.new(0, 0.15000, 0)
+				clone_15_upvr.Parent = clone_13_upvr
+				task.delay(0.05, function() -- Line 543
+					--[[ Upvalues[3]:
+						[1]: clone_15_upvr (copied, readonly)
+						[2]: arg1 (copied, readonly)
+						[3]: clone_13_upvr (readonly)
+					]]
+					for _, v_9 in clone_15_upvr:GetChildren(), nil do
+						if v_9:IsA("ParticleEmitter") then
+							v_9:Emit(v_9:GetAttribute("EmitCount"))
+						end
+					end
+					local clone_9 = arg1.Config.VFX.EnabledFloor:Clone()
+					clone_9.CFrame += Vector3.new(0, 0.15000, 0)
+					clone_9.Parent = clone_13_upvr
+					for _, v_10 in {clone_9.Shader, clone_9.Transparent} do
+						v_10.Enabled = true
+					end
+				end)
+				game.Debris:AddItem(clone_15_upvr, 1.5)
+				if const_number_2 < 2.648 then
+				end
+				local var233 = workspace:Raycast(PrimaryPart_8.Position, Vector3.new(0, -100, 0), RaycastParams_new_result1_upvr).Position + PrimaryPart_8.CFrame.LookVector * (const_number_2 - clone_13_upvr.Size.Z / 2) + Vector3.new(0, -0.1000, 0)
+				clone_13_upvr.CFrame = CFrame.lookAt(var233, var233 + PrimaryPart_8.CFrame.LookVector)
+				clone_13_upvr.Parent = workspace.Map.Ingame
+				game.TweenService:Create(clone_13_upvr, TweenInfo_new_result1_3_upvr, {
+					Size = Size_2;
+				}):Play()
+			end)
+			task.delay(3.5, function() -- Line 574
+				--[[ Upvalues[2]:
+					[1]: arg1 (readonly)
+					[2]: toggleKnife_upvr (copied, readonly)
+				]]
+				arg1.AbilitiesDisabled = false
+				toggleKnife_upvr(arg1, "Dagger", false)
+			end)
+		else
+			RaycastParams_new_result1_upvr = typeof(arg2)
+			if RaycastParams_new_result1_upvr == "table" then
+				RaycastParams_new_result1_upvr = arg2.Cancelled
+				if RaycastParams_new_result1_upvr then
+					RaycastParams_new_result1_upvr = Util_upvr:CreateWarning
+					RaycastParams_new_result1_upvr("TwoTimeWarning", "Cannot place this down!", arg1.Config.WarningTemplate)
+					return
+				end
+			end
+			RaycastParams_new_result1_upvr = arg1.Animations.Ritual:Play
+			RaycastParams_new_result1_upvr()
+			RaycastParams_new_result1_upvr = arg1.Rig.PrimaryPart
+			local var236 = RaycastParams_new_result1_upvr
+			if var236 then
+				if arg1.CurrentSound then
+					arg1.CurrentSound:Destroy()
+					arg1.CurrentSound = nil
+				end
+				arg1.CurrentSound = Sounds_upvr:Play(arg1.Config.Sounds.Mark, {
+					Parent = var236;
+				})
+			end
+			local any_CreateSpeedMultiplier_result1_2_upvr = Util_upvr:CreateSpeedMultiplier(arg1.Player, 0, `{tostring(arg1.Player)}Ritual`)
+			task.delay(3.5, function() -- Line 592
+				--[[ Upvalues[1]:
+					[1]: any_CreateSpeedMultiplier_result1_2_upvr (readonly)
+				]]
+				game.TweenService:Create(any_CreateSpeedMultiplier_result1_2_upvr, TweenInfo.new(1, Enum.EasingStyle.Exponential, Enum.EasingDirection.In), {
+					Value = 1;
+				}):Play()
+				game.Debris:AddItem(any_CreateSpeedMultiplier_result1_2_upvr, 1)
+			end)
+		end
+	end;
+}
+module_upvr.Abilities = tbl_14
+function module_upvr.AddRig(arg1, arg2, arg3) -- Line 601
+	--[[ Upvalues[1]:
+		[1]: Util_upvr (readonly)
+	]]
+	local var257 = arg2.Config.LifeAppearances[arg3]
+	if var257 then
+		if var257:IsA("Folder") then
+			var257 = var257:GetChildren()[math.random(#var257:GetChildren())]
+		end
+		for _, v_11 in pairs(arg2.Rig:GetDescendants()) do
+			if v_11:IsA("BasePart") or v_11:IsA("Decal") then
+				if v_11.Name ~= "Expression" and v_11.Name ~= "CollisionHitbox" and v_11.Name ~= "QueryHitbox" then
+					v_11.Transparency = 1
+				end
+			end
+		end
+		if arg2.LastRig then
+			arg2.LastRig:Destroy()
+			arg2.LastRig = nil
+		end
+		local clone = var257:Clone()
+		for _, v_12 in pairs(clone:GetDescendants()) do
+			if v_12:IsA("BasePart") then
+				v_12.CollisionGroup = "Survivors"
+				v_12.CanCollide = false
+				v_12.CanTouch = false
+				v_12.CanQuery = false
+				v_12.Massless = true
+			end
+		end
+		for _, v_13 in arg2.Rig:GetChildren(), nil do
+			if v_13:IsA("BasePart") then
+				v_13.RootPriority = 1
+			end
+		end
+		local pairs_result1_2, pairs_result2_13, pairs_result3_5 = pairs(clone:GetChildren())
+		for _, v_14 in pairs_result1_2, pairs_result2_13, pairs_result3_5 do
+			local SOME = arg2.Rig:FindFirstChild(v_14.Name)
+			if SOME then
+				if v_14:IsA("Humanoid") then
+					v_14.EvaluateStateMachine = false
+				end
+				if SOME:IsA("BasePart") then
+					v_14.Anchored = false
+					v_14.CanCollide = false
+					v_14.CFrame = SOME.CFrame
+					local WeldConstraint = Instance.new("WeldConstraint")
+					WeldConstraint.Part1 = v_14
+					WeldConstraint.Part0 = SOME
+					WeldConstraint.Parent = v_14
+				end
+			end
+		end
+		clone.Parent = arg2.Rig
+		arg2.LastRig = clone
+		pairs_result2_13 = arg2.Config.ExpressionsTable[arg3]
+		local var270 = pairs_result2_13
+		if not var270 then
+			var270 = arg2.Config.Expressions
+		end
+		arg2.Config.Expressions = var270
+		arg2:ChangeExpression("Hurt", 1)
+		Util_upvr:FixCharacter(arg2.Rig)
+	end
+end
+function module_upvr.OnHelpless(arg1, arg2) -- Line 678
+	--[[ Upvalues[2]:
+		[1]: toggleKnife_upvr (readonly)
+		[2]: Statuses_3_upvr (readonly)
+	]]
+	if arg2.Rig:GetAttribute("Crouching") then
+		arg2.Rig:SetAttribute("Crouching", nil)
+		local tick_result1 = tick()
+		arg2:SetCooldownOf("Crouch", math.clamp((arg2.Config.CrouchCooldown) - (tick_result1 - (arg2.TimeCrouched or tick_result1)), arg2.Config.CrouchMinCooldown, arg2.Config.CrouchCooldown))
+		arg2.TimeCrouched = nil
+		toggleKnife_upvr(arg2, "Crouching", false)
+		Statuses_3_upvr:RemoveStatus(arg2.Player, "Invisibility")
+		Statuses_3_upvr:RemoveStatus(arg2.Player, "Undetectable")
+	end
+end
+local AchievementUtil_upvr = require(game.ReplicatedStorage.Modules.AchievementUtil)
+function module_upvr.OnHit(arg1, arg2, arg3, arg4, arg5) -- Line 700
+	--[[ Upvalues[4]:
+		[1]: Util_upvr (readonly)
+		[2]: Network_upvr (readonly)
+		[3]: Sounds_upvr (readonly)
+		[4]: AchievementUtil_upvr (readonly)
+	]]
+	if arg5 or arg2.Config.BloodRequiredForRespawn <= arg2.Blood and arg2.LivesUsed < arg2.Config.Lives and arg2.Rig.Humanoid.Health <= arg4 and arg2.RespawnLocation and 1 < #workspace.Players.Survivors:GetChildren() then
+		if arg3 then
+			arg3.TimePast = 9999
+		end
+		arg2.Blood = 0
+		arg2.LivesUsed += 1
+		arg2.TimeAddMultiplier = 0.5
+		require(game.ServerScriptService.Server.Systems.Core.RoundManager):AddTime(nil, 0.5)
+		if arg2.Rig.PrimaryPart.Anchored then
+			Util_upvr:GiveInvincible(arg2.Rig, "TTRevive")
+			arg2.Rig.Humanoid.Health = 1
+			repeat
+				task.wait()
+			until arg2.Rig.PrimaryPart.Anchored == false
+			arg2.Rig.Humanoid.MaxHealth = arg2.Rig.Humanoid.MaxHealth
+			arg2.Rig.Humanoid.Health = arg2.Rig.Humanoid.Health
+		end
+		Util_upvr:GiveInvincible(arg2.Rig, "TTRevive", 2)
+		arg2.TimeSinceLastLife = tick()
+		arg2.Behavior:AddRig(arg2, arg2.LivesUsed)
+		pcall(function() -- Line 731
+			--[[ Upvalues[1]:
+				[1]: arg2 (readonly)
+			]]
+			arg2.Behavior:AddRigSkin(arg2, arg2.LivesUsed)
+		end)
+		arg2:IncrementCharges("Ritual", 0, 0)
+		Network_upvr:FireClientConnection(arg2.Player, `{tostring(arg2.Player)}TwoTimeBar`, "REMOTE_EVENT", "DESTROY")
+		if arg2.RespawnLocation then
+			local EnabledFloor = arg2.RespawnLocation:FindFirstChild("EnabledFloor")
+			if EnabledFloor then
+				EnabledFloor:Destroy()
+			end
+		end
+		local clone_11_upvr = arg2.Config.VFX.Respawned:Clone()
+		clone_11_upvr.CFrame += Vector3.new(0, 0.15000, 0)
+		clone_11_upvr.Parent = arg2.RespawnLocation
+		task.delay(0.05, function() -- Line 754
+			--[[ Upvalues[1]:
+				[1]: clone_11_upvr (readonly)
+			]]
+			for _, v_15 in clone_11_upvr:GetChildren(), nil do
+				if v_15:IsA("ParticleEmitter") then
+					v_15:Emit(v_15:GetAttribute("EmitCount"))
+				end
+			end
+		end)
+		if arg5 then
+			arg2.Rig.Humanoid.MaxHealth = arg2.Config.LastSurvivorMaxHealth
+			local Humanoid_5 = arg2.Rig.Humanoid
+			Humanoid_5.Health += arg2.Config.LastSurvivorHealthBonus
+		else
+			local Humanoid_3 = arg2.Rig.Humanoid
+			Humanoid_3.MaxHealth /= arg2.Config.NextLifeHealthDivisor
+			arg2.Rig.Humanoid.Health = arg2.Rig.Humanoid.MaxHealth
+		end
+		local PrimaryPart_5 = arg2.Rig.PrimaryPart
+		if PrimaryPart_5 then
+			Sounds_upvr:Play(arg2.Config.Sounds.Respawn, {
+				Parent = PrimaryPart_5;
+			})
+		end
+		Network_upvr:FireAllClientConnection(`{arg2.Player}TwoTimeReplicateAudio`, "REMOTE_EVENT", arg2.Rig.PrimaryPart.Position)
+		if arg2.RespawnLocation and (arg2.Rig.PrimaryPart.Position - arg2.RespawnLocation.Position).Magnitude < 16 then
+			AchievementUtil_upvr:IncrementAchievementProgress(arg2.Player, "TwoTimeDeadRinger")
+		end
+		local _, any_GetBoundingBox_result2_2 = arg2.Rig:GetBoundingBox()
+		if arg2.RespawnLocation then
+			arg2:PivotTo(arg2.RespawnLocation.CFrame + vector.create(0, any_GetBoundingBox_result2_2.Y / 2, 0))
+			if arg2.Config.Lives <= arg2.LivesUsed then
+				game.Debris:AddItem(arg2.RespawnLocation, 2)
+				arg2.RespawnLocation = nil
+			end
+		end
+		for _, v_16 in workspace.Players.Killers:GetChildren(), nil do
+			Util_upvr:RevealPlayerAuraTo(v_16, arg2.Player, 2)
+			Util_upvr:RevealPlayerAuraTo(arg2.Player, arg2.Player, 2)
+		end
+		local Statuses = require(game.ReplicatedStorage.Modules.Statuses)
+		Statuses:RemoveStatuses(arg2.Player, true)
+		Statuses:ApplyStatus(arg2.Player, "Speed", {
+			Level = 2;
+			Duration = 6;
+			Instant = true;
+		})
+		if not arg5 then
+			Statuses:ApplyStatus(arg2.Player, "Weakness", {
+				Level = 5;
+				Duration = 12;
+			})
+		end
+	end
+end
+function module_upvr.Created(arg1, arg2) -- Line 814
+	--[[ Upvalues[5]:
+		[1]: module_upvr (readonly)
+		[2]: Network_upvr (readonly)
+		[3]: TweenInfo_new_result1_3_upvr (readonly)
+		[4]: Util_upvr (readonly)
+		[5]: Sounds_upvr (readonly)
+	]]
+	if game["Run Service"]:IsServer() then
+		arg2.LivesUsed = 1
+		arg2.Blood = 0
+		arg2.Behavior:AddRig(arg2, arg2.LivesUsed)
+		pcall(function() -- Line 821
+			--[[ Upvalues[1]:
+				[1]: arg2 (readonly)
+			]]
+			arg2.Behavior:AddRigSkin(arg2, arg2.LivesUsed)
+		end)
+		arg2.Rig.Humanoid.Died:Once(function() -- Line 826
+			--[[ Upvalues[1]:
+				[1]: arg2 (readonly)
+			]]
+			if arg2.TimeSinceLastLife and tick() - arg2.TimeSinceLastLife <= 10 then
+				require(game.ReplicatedStorage.Modules.AchievementUtil):IncrementAchievementProgress(arg2.Player, "TwoTimeDeath")
+			end
+		end)
+		local function check_upvr() -- Line 834, Named "check"
+			--[[ Upvalues[2]:
+				[1]: arg2 (readonly)
+				[2]: module_upvr (copied, readonly)
+			]]
+			local var384
+			if var384 then
+				var384 = arg2.Rig:FindFirstChild("Humanoid")
+			end
+			if var384 and 0 < var384.Health and arg2.LivesUsed <= 1 and #workspace.Players.Survivors:GetChildren() <= 1 then
+				module_upvr:OnHit(arg2, {}, 0, true)
+			end
+		end
+		task.delay(0.5, check_upvr)
+		local var386_upvw
+		var386_upvw = workspace.Players.Survivors.ChildRemoved:Connect(function() -- Line 843
+			--[[ Upvalues[3]:
+				[1]: arg2 (readonly)
+				[2]: check_upvr (readonly)
+				[3]: var386_upvw (read and write)
+			]]
+			if arg2.Rig.Parent then
+				check_upvr()
+			else
+				var386_upvw:Disconnect()
+				var386_upvw = nil
+			end
+		end)
+		local clone_10 = arg2.Config.DaggerTemplate:Clone()
+		local class_Motor6D_2 = clone_10:FindFirstChildOfClass("Motor6D")
+		if class_Motor6D_2 then
+			class_Motor6D_2.Part0 = arg2.Rig.PrimaryPart
+			clone_10.Parent = arg2.Rig
+		else
+			clone_10:Destroy()
+		end
+		arg2.KnifeToggles = {}
+		arg2.DaggerParts = {}
+		for i_17, v_17 in pairs(clone_10:GetDescendants()) do
+			local children_2 = v_17:IsA("BasePart")
+			if children_2 or v_17:IsA("Decal") then
+				arg2.DaggerParts[v_17] = v_17.Transparency
+				v_17.Transparency = 1
+				if children_2 then
+					v_17.CanCollide = false
+				end
+			end
+		end
+	else
+		check_upvr = game["Run Service"]:IsClient()
+		if check_upvr then
+			check_upvr = arg2.Rig
+			if check_upvr == game.Players.LocalPlayer.Character then
+				check_upvr = arg2.Rig:WaitForChild("Humanoid"):GetPropertyChangedSignal("MaxHealth")
+				check_upvr = check_upvr:Connect
+				check_upvr(function() -- Line 875
+					--[[ Upvalues[1]:
+						[1]: arg2 (readonly)
+					]]
+					if arg2.Rig.Humanoid.MaxHealth <= 70 then
+						local Sprinting = require(game.ReplicatedStorage.Systems.Character.Game.Sprinting)
+						Sprinting.Stamina = math.clamp(Sprinting.Stamina + 40, 0, Sprinting.MaxStamina or 100)
+					end
+				end)
+				check_upvr = pcall
+				check_upvr(function() -- Line 882
+					--[[ Upvalues[1]:
+						[1]: arg2 (readonly)
+					]]
+					arg2.Behavior:AddClientRigSkin(arg2)
+				end)
+				check_upvr = arg2.Config.HealthBar:Clone()
+				local var396_upvr = check_upvr
+				var396_upvr.Bar.Inner.Size = UDim2.fromScale(1, 0)
+				var396_upvr.Parent = arg2.Player.PlayerGui.MainUI
+				arg2.HealthbarDisplay = var396_upvr
+				local function _(arg1_8, arg2_3) -- Line 893, Named "animate"
+					task.spawn(function() -- Line 894
+						--[[ Upvalues[2]:
+							[1]: arg1_8 (readonly)
+							[2]: arg2_3 (readonly)
+						]]
+						while arg1_8.Visible do
+							for _, v_18 in pairs(arg2_3) do
+								arg1_8.ImageRectOffset = Vector2.new(v_18[1], v_18[2])
+								arg1_8.ImageRectSize = Vector2.new(v_18[3], v_18[4])
+								task.wait(0.03125)
+							end
+							task.wait()
+						end
+					end)
+				end
+				local Display_upvr = var396_upvr.Display
+				local Idle_upvr_2 = require(var396_upvr.Display.Idle)
+				task.spawn(function() -- Line 894
+					--[[ Upvalues[2]:
+						[1]: Display_upvr (readonly)
+						[2]: Idle_upvr_2 (readonly)
+					]]
+					while Display_upvr.Visible do
+						for _, v_19 in pairs(Idle_upvr_2) do
+							Display_upvr.ImageRectOffset = Vector2.new(v_19[1], v_19[2])
+							Display_upvr.ImageRectSize = Vector2.new(v_19[3], v_19[4])
+							task.wait(0.03125)
+						end
+						task.wait()
+					end
+				end)
+				Display_upvr = var396_upvr.Full
+				Idle_upvr_2 = require(var396_upvr.Full.Full)
+				task.spawn(function() -- Line 894
+					--[[ Upvalues[2]:
+						[1]: Display_upvr (readonly)
+						[2]: Idle_upvr_2 (readonly)
+					]]
+					while Display_upvr.Visible do
+						for _, v_20 in pairs(Idle_upvr_2) do
+							Display_upvr.ImageRectOffset = Vector2.new(v_20[1], v_20[2])
+							Display_upvr.ImageRectSize = Vector2.new(v_20[3], v_20[4])
+							task.wait(0.03125)
+						end
+						task.wait()
+					end
+				end)
+				Idle_upvr_2 = var396_upvr.Full
+				Display_upvr = Idle_upvr_2.Vines
+				Idle_upvr_2 = require(var396_upvr.Full.Vines.Sprite)
+				task.spawn(function() -- Line 894
+					--[[ Upvalues[2]:
+						[1]: Display_upvr (readonly)
+						[2]: Idle_upvr_2 (readonly)
+					]]
+					while Display_upvr.Visible do
+						for _, v_21 in pairs(Idle_upvr_2) do
+							Display_upvr.ImageRectOffset = Vector2.new(v_21[1], v_21[2])
+							Display_upvr.ImageRectSize = Vector2.new(v_21[3], v_21[4])
+							task.wait(0.03125)
+						end
+						task.wait()
+					end
+				end)
+				Idle_upvr_2 = var396_upvr.Full
+				Display_upvr = Idle_upvr_2.Wings
+				Idle_upvr_2 = require(var396_upvr.Full.Wings.Sprite)
+				task.spawn(function() -- Line 894
+					--[[ Upvalues[2]:
+						[1]: Display_upvr (readonly)
+						[2]: Idle_upvr_2 (readonly)
+					]]
+					while Display_upvr.Visible do
+						for _, v_22 in pairs(Idle_upvr_2) do
+							Display_upvr.ImageRectOffset = Vector2.new(v_22[1], v_22[2])
+							Display_upvr.ImageRectSize = Vector2.new(v_22[3], v_22[4])
+							task.wait(0.03125)
+						end
+						task.wait()
+					end
+				end)
+				Display_upvr = Network_upvr
+				v_17 = arg2.Player
+				i_17 = tostring(v_17)
+				Display_upvr = Display_upvr:SetConnection
+				Display_upvr(`{i_17}ReplicateNewBlood`, "REMOTE_EVENT", function(arg1_9) -- Line 912
+					--[[ Upvalues[3]:
+						[1]: arg2 (readonly)
+						[2]: TweenInfo_new_result1_3_upvr (copied, readonly)
+						[3]: var396_upvr (readonly)
+					]]
+					if arg2.isCompletedWithBlood then return end
+					if arg2.tweenThread then
+						task.cancel(arg2.tweenThread)
+					end
+					local HealthbarDisplay_5_upvr = arg2.HealthbarDisplay
+					if HealthbarDisplay_5_upvr then
+						local TweenInfo_new_result1_2_upvr = TweenInfo.new(0.65, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+						local function tweenBarVisibility_upvr(arg1_10) -- Line 919, Named "tweenBarVisibility"
+							--[[ Upvalues[2]:
+								[1]: HealthbarDisplay_5_upvr (readonly)
+								[2]: TweenInfo_new_result1_2_upvr (readonly)
+							]]
+							-- KONSTANTWARNING: Variable analysis failed. Output will have some incorrect variable assignments
+							local tbl_9 = {}
+							local var433
+							if arg1_10 then
+								var433 = 1.025
+							else
+								var433 = 1.175
+							end
+							local var434 = 0.5
+							tbl_9.Position = UDim2.fromScale(var433, var434)
+							var433 = 1
+							if arg1_10 then
+							else
+							end
+							tbl_9.Size = UDim2.fromScale(var433, 0.4)
+							game.TweenService:Create(HealthbarDisplay_5_upvr, TweenInfo_new_result1_2_upvr, tbl_9):Play()
+						end
+						tweenBarVisibility_upvr(true)
+						game.TweenService:Create(HealthbarDisplay_5_upvr.Bar.Inner, TweenInfo_new_result1_3_upvr, {
+							Size = UDim2.fromScale(1, math.clamp(arg1_9 / arg2.Config.BloodRequiredForRespawn, 0, 1));
+						}):Play()
+						arg2.tweenThread = task.delay(TweenInfo_new_result1_3_upvr.Time * 20, function() -- Line 930
+							--[[ Upvalues[2]:
+								[1]: tweenBarVisibility_upvr (readonly)
+								[2]: arg2 (copied, readonly)
+							]]
+							tweenBarVisibility_upvr(false)
+							arg2.tweenThread = nil
+						end)
+						if arg2.Config.BloodRequiredForRespawn <= arg1_9 then
+							var396_upvr.Display.Visible = false
+							var396_upvr.Full.Visible = true
+							game.TweenService:Create(HealthbarDisplay_5_upvr, TweenInfo_new_result1_2_upvr, {
+								Position = UDim2.fromScale(1, 0.5);
+							}):Play()
+							arg2.isCompletedWithBlood = true
+							require(game.ReplicatedStorage.Modules.Actors):IncrementActorStats(arg2.Player, {
+								Action = "Hit Max Oblation as Two Time";
+								RewardType = "Survivalist";
+							})
+						end
+					end
+				end)
+				Display_upvr = Network_upvr
+				v_17 = arg2.Player
+				i_17 = tostring(v_17)
+				Display_upvr = Display_upvr:SetConnection
+				Display_upvr(`{i_17}TwoTimeBar`, "REMOTE_EVENT", function(arg1_11) -- Line 951
+					--[[ Upvalues[1]:
+						[1]: arg2 (readonly)
+					]]
+					if arg1_11 == "DESTROY" then
+						local HealthbarDisplay_3 = arg2.HealthbarDisplay
+						if HealthbarDisplay_3 then
+							HealthbarDisplay_3:Destroy()
+							arg2.HealthbarDisplay = nil
+						end
+					end
+				end)
+				Display_upvr = arg2.Rig:GetAttributeChangedSignal("Crouching")
+				Display_upvr = Display_upvr:Connect
+				Display_upvr(function() -- Line 962
+					--[[ Upvalues[2]:
+						[1]: arg2 (readonly)
+						[2]: Util_upvr (copied, readonly)
+					]]
+					local var442 = arg2.Config.CrouchSpeed / arg2.Config.Speed
+					if arg2.Rig:GetAttribute("Crouching") then
+						arg2.Animations.CrouchStart:Play()
+						arg2.AnimationType = "Crouch"
+						arg2.MovementAnimSpeed = 1
+						task.delay(arg2.Animations.CrouchStart.Length, function() -- Line 973
+							--[[ Upvalues[1]:
+								[1]: arg2 (copied, readonly)
+							]]
+							if not arg2.AnimationType then return end
+							if not arg2.Animations.CrouchIdle.IsPlaying then
+								arg2.Animations.CrouchIdle:Play()
+							end
+						end)
+						local any_CreateSpeedMultiplier_result1_3 = Util_upvr:CreateSpeedMultiplier(arg2.Rig, 1, "TwoTimeCrouching")
+						game.TweenService:Create(any_CreateSpeedMultiplier_result1_3, TweenInfo.new(0.75, Enum.EasingStyle.Quint), {
+							Value = 0.15;
+						}):Play()
+						task.wait(0.75)
+						game.TweenService:Create(any_CreateSpeedMultiplier_result1_3, TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+							Value = var442;
+						}):Play()
+					else
+						arg2.Animations.CrouchIdle:Stop(0.4)
+						arg2.AnimationType = nil
+						arg2.MovementAnimSpeed = nil
+						local any_CreateSpeedMultiplier_result1_5 = Util_upvr:CreateSpeedMultiplier(arg2.Rig, var442, "TwoTimeCrouching")
+						game.TweenService:Create(any_CreateSpeedMultiplier_result1_5, TweenInfo.new(0.75, Enum.EasingStyle.Quint), {
+							Value = 1;
+						}):Play()
+						game.Debris:AddItem(any_CreateSpeedMultiplier_result1_5, 0.75)
+					end
+				end)
+				return
+			end
+		end
+		var396_upvr = Network_upvr
+		Idle_upvr_2 = `{arg2.Player}TwoTimeReplicateAudio`
+		Display_upvr = Idle_upvr_2
+		Idle_upvr_2 = "REMOTE_EVENT"
+		var396_upvr = var396_upvr:SetConnection
+		var396_upvr(Display_upvr, Idle_upvr_2, function(arg1_12) -- Line 1003
+			--[[ Upvalues[2]:
+				[1]: arg2 (readonly)
+				[2]: Sounds_upvr (copied, readonly)
+			]]
+			if arg2.Rig == game.Players.LocalPlayer.Character then return end
+			local clone_7 = arg2.Config.AudioReplication:Clone()
+			clone_7.Position = arg1_12
+			Sounds_upvr:Play(arg2.Config.Sounds.Respawn, {
+				Parent = clone_7;
+			})
+			game.Debris:AddItem(clone_7, arg2.Config.Sounds.Respawn.TimeLength)
+		end)
+	end
+end
+function module_upvr.Destroyed(arg1, arg2) -- Line 1015
+	--[[ Upvalues[1]:
+		[1]: Network_upvr (readonly)
+	]]
+	-- KONSTANTERROR: [0] 1. Error Block 1 start (CF ANALYSIS FAILED)
+	-- KONSTANTERROR: [0] 1. Error Block 1 end (CF ANALYSIS FAILED)
+	-- KONSTANTERROR: [68] 49. Error Block 3 start (CF ANALYSIS FAILED)
+	arg2.HealthbarDisplay:Destroy()
+	arg2.HealthbarDisplay = nil
+	do
+		return
+	end
+	-- KONSTANTERROR: [68] 49. Error Block 3 end (CF ANALYSIS FAILED)
+	-- KONSTANTERROR: [77] 55. Error Block 7 start (CF ANALYSIS FAILED)
+	if arg2.RespawnLocation then
+		arg2.RespawnLocation:Destroy()
+		arg2.RespawnLocation = nil
+	end
+	-- KONSTANTERROR: [77] 55. Error Block 7 end (CF ANALYSIS FAILED)
+end
+return module_upvr
